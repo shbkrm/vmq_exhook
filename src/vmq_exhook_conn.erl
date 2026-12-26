@@ -379,7 +379,10 @@ handle_deadline(Ref, #state{conn = Conn, calls = Calls} = State) ->
                     ?LOG_WARNING("gRPC provider doesn't respond, reconnecting"),
                     disconnected(finish(Ref, {error, timeout}, State));
                 false ->
-                    _ = [catch vmq_exhook_h2_connection:cancel_stream(Conn, Sid) || Sid =/= undefined],
+                    _ = [
+                        catch vmq_exhook_h2_connection:cancel_stream(Conn, Sid)
+                     || Sid =/= undefined
+                    ],
                     finish(Ref, {error, timeout}, State)
             end;
         _ ->

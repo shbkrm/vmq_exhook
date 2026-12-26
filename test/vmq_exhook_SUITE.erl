@@ -296,7 +296,11 @@ message_publish_modifies(_) ->
     ok = publish([<<"same">>]),
     #{message := Message} = recv(<<"OnMessagePublish">>),
     ?assertMatch(
-        #{from := <<"client">>, payload := <<"payload">>, headers := #{<<"username">> := <<"user">>}},
+        #{
+            from := <<"client">>,
+            payload := <<"payload">>,
+            headers := #{<<"username">> := <<"user">>}
+        },
         Message
     ),
     ?assertEqual(32, byte_size(maps:get(id, Message))),
@@ -390,7 +394,10 @@ notifications_m5(_) ->
     _ = recv(<<"OnClientConnected">>),
     [next] = vmq_plugin:all(on_subscribe_m5, [
         %% a rejected topic is reported here with its reason code
-        <<"user">>, ?SID, [{[<<"a">>], {1, #{}}}], #{}
+        <<"user">>,
+        ?SID,
+        [{[<<"a">>], {1, #{}}}],
+        #{}
     ]),
     _ = recv(<<"OnSessionSubscribed">>),
     _ = vmq_plugin:all_till_ok(on_unsubscribe_m5, [<<"user">>, ?SID, [[<<"a">>]], #{}]),
@@ -916,7 +923,9 @@ tls_config(Host, Config) ->
         %% unique, as ssl caches the content of files
         Unique = integer_to_list(erlang:unique_integer([positive])),
         Path = filename:join(?config(priv_dir, Config), Unique ++ "_" ++ Name),
-        ok = file:write_file(Path, public_key:pem_encode([{T, D, not_encrypted} || {T, D} <- Entries])),
+        ok = file:write_file(
+            Path, public_key:pem_encode([{T, D, not_encrypted} || {T, D} <- Entries])
+        ),
         Path
     end,
     Certs = fun(Ders) -> [{'Certificate', D} || D <- Ders] end,

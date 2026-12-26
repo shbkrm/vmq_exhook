@@ -1,0 +1,5 @@
+The files in this directory are from erlang_h2 0.20.0 by Benoit Chesneau,
+https://github.com/benoitc/erlang_h2, licensed under the Apache License 2.0.
+
+They were changed by scripts/vendor-h2.sh: the modules were given the prefix
+"vmq_exhook_". Only the ones which are needed for a client are included.

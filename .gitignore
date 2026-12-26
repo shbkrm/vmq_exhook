@@ -1,0 +1,5 @@
+# generated from priv/protos/exhook.proto at compile time
+/src/vmq_exhook_pb.erl
+/_build/
+/rebar3.crashdump
+/dist/

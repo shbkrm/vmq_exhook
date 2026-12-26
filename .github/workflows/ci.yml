@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: VerneMQ ${{ matrix.vernemq }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        vernemq: ["2.1.2", "2.2.1", main]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: vmq_exhook
+      - uses: actions/checkout@v4
+        with:
+          repository: vernemq/vernemq
+          ref: ${{ matrix.vernemq }}
+          path: vernemq
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+      - run: sudo apt-get update && sudo apt-get install -y build-essential libsnappy-dev libssl-dev
+      - run: vmq_exhook/scripts/test.sh vernemq
+
+  package:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # to publish a release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          rebar3-version: "3.25"
+      - run: rebar3 fmt --check
+      - run: scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vmq_exhook
+          path: dist/*.tar.gz*
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          grep -qF "{vsn, \"${TAG#v}\"}" src/vmq_exhook.app.src
+          gh release create "$TAG" dist/*.tar.gz* --title "vmq_exhook ${TAG#v}" --generate-notes

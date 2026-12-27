@@ -6,6 +6,10 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Version to release, such as 1.0.0 (empty to only run the tests)
+        default: ""
 
 permissions:
   contents: read
@@ -54,10 +58,10 @@ jobs:
           name: vmq_exhook
           path: dist/*.tar.gz*
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.release && format('v{0}', inputs.release) || github.ref_name }}
         run: |
           grep -qF "{vsn, \"${TAG#v}\"}" src/vmq_exhook.app.src
-          gh release create "$TAG" dist/*.tar.gz* --title "vmq_exhook ${TAG#v}" --generate-notes
+          gh release create "$TAG" dist/*.tar.gz* --target "$GITHUB_SHA" --title "vmq_exhook ${TAG#v}" --generate-notes
